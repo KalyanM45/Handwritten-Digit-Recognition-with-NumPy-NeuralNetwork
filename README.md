@@ -1,4 +1,4 @@
-# Digit Recognizer — ANN from Scratch, with MLOps
+# Handwritten Digit Recognition with a NumPy Neural Network
 
 Handwritten digit recognition (MNIST) with an **artificial neural network written from scratch in NumPy**
 (no PyTorch or Keras: forward pass, backprop and optimizers are all hand-written). It is built as a
@@ -11,7 +11,9 @@ production-style project with:
 - **monitoring** (Evidently) for data drift and live accuracy
 
 > This is an **ANN** (fully connected network): images are flattened to 784 numbers and passed through
-> Dense layers. A CNN comes later in the roadmap.
+> Dense layers.
+
+**Result:** 98.39% accuracy on the 10,000 MNIST test images.
 
 ---
 
@@ -50,7 +52,8 @@ Requires **Python 3.11+**.
 
 ```bash
 # setup
-git clone <your-repo-url> digit-recognizer-ann && cd digit-recognizer-ann
+git clone https://github.com/KalyanM45/Handwritten-Digit-Recognition-with-NumPy-NeuralNetwork.git
+cd Handwritten-Digit-Recognition-with-NumPy-NeuralNetwork
 python -m venv .venv
 .venv\Scripts\activate                     # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
@@ -187,7 +190,7 @@ roll back.
 ## Project structure
 
 ```
-digit-recognizer-ann/
+Handwritten-Digit-Recognition-with-NumPy-NeuralNetwork/
 ├── src/digit_recognizer/
 │   ├── config/
 │   │   ├── settings.py           ALL inputs (data, model, training, tuning, MLflow, serving, monitoring)
@@ -215,39 +218,7 @@ digit-recognizer-ann/
 ```
 
 These are git-ignored and generated at runtime:
-- `artifacts/` (except `best_params.json` and `metrics.json`)
+- `artifacts/` (except `best_params.json`, `metrics.json` and the two result plots)
 - `logs/`
 - `mlflow.db` and `mlartifacts/`
 - `production/` (`predictions.db`, `metrics/` daily CSVs, `reports/` monitoring reports)
-
----
-
-## Design decisions
-
-**One settings file.** Every input is in typed Python (IDE autocomplete, no YAML typos) and validated at
-start-up.
-
-**Custom exceptions.** One per stage (`DataIngestionError`, `HyperparameterTuningError`,
-`PredictionStoreError`, ...). Each wraps the original cause with its file and line.
-
-**Tracking never breaks training.** If MLflow is unavailable, a warning is logged and the run
-continues. Likewise, if the prediction log fails, the user still gets the prediction and an ERROR is
-logged.
-
-**Same preprocessing everywhere.** `preprocess_images()` and the monitoring features are shared by
-training, evaluation and serving, so there is no training/serving skew.
-
-**Real-world images.** `utils/image.py` converts photos and drawings into MNIST style: invert, crop,
-resize to 20×20 and center by mass.
-
----
-
-## Roadmap
-
-- [x] NumPy neural network library (layers, loss, optimizers, gradient check)
-- [x] Modular training pipeline with settings, logging, exceptions
-- [x] Hyperparameter tuning (Optuna), experiment tracking and registry (MLflow), DVC pipeline
-- [x] REST API with prediction logging, feedback and monitoring (Evidently)
-- [ ] Docker image and cloud deployment
-- [ ] Web UI for drawing digits (Streamlit or HTML canvas)
-- [ ] PyTorch version of the same model (`backend` setting)
