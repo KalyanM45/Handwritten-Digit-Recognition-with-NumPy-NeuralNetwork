@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digit Recognizer</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --text: #1d2330; --muted: #667085; --line: #e4e7ec;
+    --accent: #3b5bdb; --accent-soft: #e7ecfd; --good: #1f8a4c; --good-soft: #e3f4ea;
+    --bad: #c2362f; --bad-soft: #fbe7e6; --warn: #b26b00; --warn-soft: #fdf1dc;
+    --bar: #d0d5dd; --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --card: #1b1f27; --text: #e6e8ec; --muted: #98a1b2; --line: #2b313c;
+      --accent: #7c95f5; --accent-soft: #252d48; --good: #4cc57e; --good-soft: #17301f;
+      --bad: #f0716a; --bad-soft: #3a1d1c; --warn: #f0b44c; --warn-soft: #3a2e17; --bar: #3a414e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+           max-width: 1040px; margin: 0 auto; padding: 24px 20px 8px; }
+  h1 { font-size: 22px; margin: 0; }
+  h1 span { color: var(--muted); font-weight: 400; font-size: 15px; margin-left: 8px; }
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 14px; }
+  .pill { font-size: 13px; color: var(--muted); background: var(--card); border: 1px solid var(--line);
+          border-radius: 999px; padding: 4px 12px; }
+  .pill b { color: var(--text); font-weight: 600; }
+  main { max-width: 1040px; margin: 0 auto; padding: 8px 20px 40px; display: grid; gap: 20px;
+         grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .wide { grid-column: 1 / -1; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+
+  /* drawing */
+  canvas { display: block; width: 100%; max-width: 300px; aspect-ratio: 1; margin: 0 auto;
+           background: #fff; border: 2px dashed var(--line); border-radius: 10px; touch-action: none; cursor: crosshair; }
+  .row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  button, .upload { font: inherit; border-radius: 8px; padding: 8px 16px; cursor: pointer; border: 1px solid var(--line);
+                    background: var(--card); color: var(--text); }
+  button:hover, .upload:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, .upload:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .upload input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; text-align: center; }
+
+  /* result */
+  .result { display: grid; grid-template-columns: 150px 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 520px) { .result { grid-template-columns: 1fr; } }
+  .digit { font-size: 108px; font-weight: 700; line-height: 1; text-align: center; padding: 10px 0;
+           background: var(--accent-soft); color: var(--accent); border-radius: 12px; }
+  .conf { text-align: center; margin-top: 10px; font-size: 14px; color: var(--muted); }
+  .tag { display: inline-block; font-size: 12px; border-radius: 999px; padding: 2px 10px; margin-top: 6px; }
+  .tag.ok { background: var(--good-soft); color: var(--good); }
+  .tag.low { background: var(--warn-soft); color: var(--warn); }
+  .bars { display: grid; gap: 6px; }
+  .bar { display: grid; grid-template-columns: 18px 1fr 56px; gap: 10px; align-items: center; font-size: 14px; }
+  .bar .track { height: 12px; background: var(--bg); border-radius: 6px; overflow: hidden; }
+  .bar .fill { height: 100%; width: 0; background: var(--bar); border-radius: 6px; transition: width .25s; }
+  .bar.top .fill { background: var(--accent); }
+  .bar.top { font-weight: 600; }
+  .bar .pct { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); text-align: center; padding: 50px 0; }
+
+  /* feedback */
+  .feedback { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
+  .feedback p { margin: 0 0 10px; }
+  .pad { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; margin-top: 10px; }
+  .pad button { padding: 8px 0; }
+  .yes { border-color: var(--good); color: var(--good); }
+  .no { border-color: var(--bad); color: var(--bad); }
+  .msg { margin-top: 10px; font-size: 14px; }
+  .msg.good { color: var(--good); } .msg.bad { color: var(--bad); }
+  .error { background: var(--bad-soft); color: var(--bad); padding: 10px 14px; border-radius: 8px; margin-top: 12px; }
+
+  /* metrics */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .tile { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .tile .label { font-size: 12px; color: var(--muted); }
+  .tile .value { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .tile .sub { font-size: 12px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .foot { font-size: 13px; color: var(--muted); margin-top: 14px; }
+  code { background: var(--bg); padding: 1px 6px; border-radius: 4px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Digit Recognizer <span>ANN written from scratch in NumPy</span></h1>
+  <div class="pill">Model <b id="model">loading...</b></div>
+</header>
+
+<main>
+  <section class="card" aria-labelledby="draw-title">
+    <h2 id="draw-title">Draw a digit</h2>
+    <canvas id="pad" width="280" height="280" aria-label="Drawing area: draw one digit from 0 to 9"></canvas>
+    <div class="row" style="justify-content:center">
+      <button id="clear" type="button">Clear</button>
+      <button id="predict" class="primary" type="button" disabled>Predict</button>
+      <label class="upload">Upload image<input id="file" type="file" accept="image/*"></label>
+    </div>
+    <p class="hint">Draw one large digit in the middle. It predicts automatically when you lift the pen.</p>
+  </section>
+
+  <section class="card" aria-labelledby="result-title" aria-live="polite">
+    <h2 id="result-title">Prediction</h2>
+    <div id="result"><div class="empty">Draw a digit or upload an image to see the prediction.</div></div>
+    <div id="error"></div>
+  </section>
+
+  <section class="card wide" aria-labelledby="metrics-title">
+    <h2 id="metrics-title">Production metrics</h2>
+    <div class="tiles" id="tiles"></div>
+    <div id="daily"></div>
+    <p class="foot">Every prediction and feedback is logged: <code>production/predictions.db</code> (full log) and daily
+      CSV files in <code>production/metrics/</code>. Run <code>python main.py monitor</code> for the drift and
+      accuracy report.</p>
+  </section>
+</main>
+
+<script>
+const LOW_CONFIDENCE = 0.6;
+const $ = (id) => document.getElementById(id);
+const pct = (x) => (x == null ? "-" : (x * 100).toFixed(1) + "%");
+
+// ---------- drawing ----------
+const canvas = $("pad"), ctx = canvas.getContext("2d");
+let drawing = false, hasInk = false, autoTimer = null;
+
+function resetCanvas() {
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = 20; ctx.strokeStyle = "#000";
+  hasInk = false; $("predict").disabled = true;
+}
+function point(e) {
+  const r = canvas.getBoundingClientRect();
+  return [(e.clientX - r.left) * canvas.width / r.width, (e.clientY - r.top) * canvas.height / r.height];
+}
+canvas.addEventListener("pointerdown", (e) => {
+  drawing = true; clearTimeout(autoTimer); canvas.setPointerCapture(e.pointerId);
+  const [x, y] = point(e); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y); ctx.stroke();
+  hasInk = true; $("predict").disabled = false;
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!drawing) return;
+  const [x, y] = point(e); ctx.lineTo(x, y); ctx.stroke();
+});
+const endStroke = () => {
+  if (!drawing) return;
+  drawing = false; autoTimer = setTimeout(predictCanvas, 600);   // wait in case another stroke follows
+};
+canvas.addEventListener("pointerup", endStroke);
+canvas.addEventListener("pointercancel", endStroke);
+$("clear").onclick = () => { clearTimeout(autoTimer); resetCanvas(); };
+$("predict").onclick = predictCanvas;
+$("file").onchange = (e) => { const f = e.target.files[0]; if (f) send(f, f.name); e.target.value = ""; };
+
+function predictCanvas() {
+  if (!hasInk) return;
+  canvas.toBlob((blob) => send(blob, "drawing.png"), "image/png");
+}
+
+// ---------- prediction ----------
+async function send(blob, name) {
+  $("error").innerHTML = "";
+  const form = new FormData(); form.append("file", blob, name);
+  try {
+    const r = await fetch("/predict/image", { method: "POST", body: form });
+    const body = await r.json();
+    if (!r.ok) throw new Error(body.detail || r.statusText);
+    showResult(body.predictions[0]);
+    refreshMetrics();
+  } catch (err) {
+    $("error").innerHTML = `<div class="error">Prediction failed: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function showResult(p) {
+  const probs = Object.entries(p.probabilities).map(([d, v]) => [Number(d), v]);
+  const low = p.confidence < LOW_CONFIDENCE;
+  $("result").innerHTML = `
+    <div class="result">
+      <div>
+        <div class="digit">${p.digit}</div>
+        <div class="conf">confidence <b>${pct(p.confidence)}</b><br>
+          <span class="tag ${low ? "low" : "ok"}">${low ? "uncertain" : "confident"}</span></div>
+      </div>
+      <div class="bars">${probs.map(([d, v]) => `
+        <div class="bar ${d === p.digit ? "top" : ""}">
+          <span>${d}</span><div class="track"><div class="fill" data-w="${(v * 100).toFixed(1)}"></div></div>
+          <span class="pct">${pct(v)}</span>
+        </div>`).join("")}
+      </div>
+    </div>
+    <div class="feedback" id="fb">
+      <p>Was this right? Your answer is used to measure the model's accuracy in production.</p>
+      <div class="row" style="margin-top:0">
+        <button class="yes" type="button" id="yes">Yes, it's ${p.digit}</button>
+        <button class="no" type="button" id="no">No</button>
+      </div>
+      <div id="fbmore"></div>
+    </div>`;
+  requestAnimationFrame(() => document.querySelectorAll(".fill").forEach((el) => el.style.width = el.dataset.w + "%"));
+  $("yes").onclick = () => feedback(p.prediction_id, p.digit);
+  $("no").onclick = () => {
+    $("fbmore").innerHTML = `<p style="margin-top:12px">Which digit was it?</p><div class="pad">${
+      [...Array(10).keys()].map((d) => `<button type="button" data-d="${d}" ${d === p.digit ? "disabled" : ""}>${d}</button>`).join("")}</div>`;
+    $("fbmore").querySelectorAll("button").forEach((b) => b.onclick = () => feedback(p.prediction_id, Number(b.dataset.d)));
+  };
+}
+
+async function feedback(id, label) {
+  if (!id) { $("fb").innerHTML = `<div class="msg bad">This prediction was not logged, so feedback can't be saved.</div>`; return; }
+  try {
+    const r = await fetch("/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
+                                         body: JSON.stringify({ prediction_id: id, true_label: label }) });
+    const body = await r.json();
+    if (!r.ok) throw new Error(body.detail || r.statusText);
+    $("fb").innerHTML = body.correct
+      ? `<div class="msg good">Thanks! Recorded as correct.</div>`
+      : `<div class="msg bad">Thanks! Recorded as a mistake: predicted ${body.predicted}, actually ${body.true_label}.</div>`;
+    refreshMetrics();
+  } catch (err) {
+    $("fb").innerHTML = `<div class="error">Could not save feedback: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+// ---------- metrics ----------
+async function refreshMetrics() {
+  try {
+    const [s, daily] = await Promise.all([fetch("/monitoring/summary").then((r) => r.json()),
+                                          fetch("/monitoring/daily").then((r) => r.json())]);
+    const tiles = [
+      ["Predictions", s.predictions ?? 0, "all time"],
+      ["Live accuracy", pct(s.live_accuracy), `${s.with_feedback ?? 0} with feedback`],
+      ["Mean confidence", pct(s.mean_confidence), ""],
+      ["Uncertain", pct(s.low_confidence_rate), `confidence < ${LOW_CONFIDENCE * 100}%`],
+      ["Mean latency", s.mean_latency_ms == null ? "-" : s.mean_latency_ms.toFixed(1) + " ms", "per request"],
+    ];
+    $("tiles").innerHTML = tiles.map(([l, v, sub]) =>
+      `<div class="tile"><div class="label">${l}</div><div class="value">${v}</div><div class="sub">${sub}</div></div>`).join("");
+    $("daily").innerHTML = daily.length === 0 ? "" : `
+      <table><thead><tr><th>Day (UTC)</th><th>Predictions</th><th>Feedback</th><th>Live accuracy</th>
+        <th>Mean confidence</th><th>Uncertain</th><th>Latency</th></tr></thead>
+      <tbody>${daily.slice().reverse().slice(0, 14).map((d) => `<tr><td>${d.date}</td><td>${d.predictions}</td>
+        <td>${d.with_feedback}</td><td>${pct(d.live_accuracy)}</td><td>${pct(d.mean_confidence)}</td>
+        <td>${pct(d.low_confidence_rate)}</td><td>${d.mean_latency_ms.toFixed(1)} ms</td></tr>`).join("")}</tbody></table>`;
+  } catch (err) { /* metrics are optional on the page */ }
+}
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+fetch("/model").then((r) => r.json()).then((m) => $("model").textContent = m.model_version).catch(() => $("model").textContent = "unavailable");
+resetCanvas();
+refreshMetrics();
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "params": {
+    "hidden_layers": [
+      512,
+      256
+    ],
+    "activation": "relu",
+    "dropout": 0.2258,
+    "optimizer": "adam",
+    "weight_decay": 2.36e-06,
+    "batch_size": 128,
+    "learning_rate": 0.000816
+  },
+  "best_val_loss": 0.06218,
+  "best_val_accuracy": 0.9844,
+  "best_epoch": 11,
+  "num_parameters": 535818,
+  "trial_number": 10,
+  "trials": {
+    "total": 20,
+    "complete": 12,
+    "pruned": 8
+  },
+  "note": "Selected on the validation set. Retrain with `python main.py train --best-params`."
+}

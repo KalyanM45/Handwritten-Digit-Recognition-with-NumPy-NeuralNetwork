@@ -1,0 +1,60 @@
+# ----- Python ----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# ----- tools -----------------------------------------------------------------
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# ----- editors and OS ----------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ----- secrets (never commit) -------------------------------------------------------
+.env
+.env.*
+*.pem
+*.key
+
+# ----- pipeline outputs ------------------------------------------------------------
+# Data and the model are large and versioned by DVC (dvc.yaml), not by git.
+# Only small results are kept in git, so they appear in diffs and on GitHub.
+artifacts/*
+!artifacts/tuning/
+artifacts/tuning/*
+!artifacts/tuning/best_params.json
+!artifacts/model_trainer/
+artifacts/model_trainer/*
+!artifacts/model_trainer/training_curves.png
+!artifacts/model_evaluation/
+artifacts/model_evaluation/*
+!artifacts/model_evaluation/metrics.json
+!artifacts/model_evaluation/confusion_matrix.png
+
+# ----- logs ----------------------------------------------------------------------
+logs/
+*.log
+
+# ----- MLflow tracking database and run artifacts ------------------------------------
+mlflow.db
+mlartifacts/
+mlruns/
+
+# ----- production data (contains user inputs: never commit) --------------------------
+production/
+
+# ----- personal study notes (kept locally, not published) -------------------------
+docs/
